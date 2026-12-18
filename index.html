@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DL Cesena" />
+  <title>DL Cantiere — Nuova Piscina Comunale Cesena Sport City</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0369a1;
+      --accent-soft: #e0f2fe;
+      --border: #cbd5e1;
+    }
+
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    .step-card.dragging {
+      opacity: 0.55;
+      transform: scale(0.99);
+      border-color: #0284c7;
+      box-shadow: 0 12px 24px -8px rgba(2, 132, 199, 0.25);
+    }
+
+    .step-card.drag-over {
+      border-top: 4px solid #0284c7;
+    }
+
+    .draw-canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .report-att-img {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .minutes-step-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .minutes-step-table th,
+    .minutes-step-table td {
+      border: 1px solid #cbd5e1;
+      padding: 10px 12px;
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .minutes-step-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .minutes-figure {
+      display: block;
+      width: 100%;
+      margin: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .minutes-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 240px;
+      object-fit: contain;
+      background: #ffffff;
+    }
+
+    /* Stili dedicati alla stampa / esportazione report */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 10pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-break {
+        page-break-before: always;
+      }
+      .shadow-sm, .shadow, .shadow-md, .shadow-lg {
+        box-shadow: none !important;
+      }
+      .border, .border-slate-200, .border-slate-300 {
+        border-color: #64748b !important;
+      }
+      /* In stampa mostra sempre il Verbale completo ed evita sovrapposizioni */
+      #reportsSection {
+        display: block !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      #reportTableView {
+        display: none !important;
+      }
+      #reportMinutesView {
+        display: block !important;
+      }
+      #minutesDocument {
+        background: #ffffff !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      .minutes-step-table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        margin-bottom: 12pt !important;
+      }
+      .minutes-step-table th,
+      .minutes-step-table td {
+        border: 0.75pt solid #475569 !important;
+        padding: 6pt 8pt !important;
+      }
+      .report-att-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8pt !important;
+      }
+      .minutes-figure {
+        position: static !important;
+        float: none !important;
+        border: 0.75pt solid #64748b !important;
+      }
+      .minutes-figure img,
+      .report-att-img {
+        position: static !important;
+        float: none !important;
+        max-height: 190pt !important;
+        width: 100% !important;
+        height: auto !important;
+        object-fit: contain !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header istituzionale e metadati appalto -->
+  <header class="bg-slate-900 text-white border-b border-slate-700 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <span>Comune di Cesena / Unione Valle del Savio</span>
+          <span class="text-slate-500">•</span>
+          <span>CUP D15B22000870001</span>
+          <span class="text-slate-500">•</span>
+          <span>CIG B3B728CFA1</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">
+          Direzione Lavori — CESENA SPORT CITY: Nuova Piscina Comunale
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnInstallPwa" type="button"
+          class="hidden px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>Installa App</span>
+        </button>
+        <button id="btnToggleNormativa" type="button"
+          class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <span>Riferimenti Atti</span>
+        </button>
+        <button id="btnOpenArchive" type="button"
+          class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <span>Archivio Visite</span>
+          <span id="archiveCountBadge" class="px-1.5 py-0.5 rounded-full bg-sky-600 text-white text-xs font-bold">0</span>
+        </button>
+        <button id="btnNewVisit" type="button"
+          class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition">
+          Nuova Visita
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra di avanzamento visita -->
+    <div class="bg-slate-800/90 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <span>Importo contrattuale: <strong class="text-white">€ 9.364.938,04</strong></span>
+          <span>Penale: <strong class="text-amber-300">0,6‰ (€ 5.618,96/gg)</strong></span>
+          <span>Durata: <strong class="text-white">730 gg</strong></span>
+          <span class="hidden md:inline">Consegna: <strong class="text-white">26/03/2025</strong> • Contratto: <strong class="text-white">08/04/2025</strong></span>
+          <span class="hidden lg:inline text-emerald-300 font-medium">ATUSS PR FESR ER 2021-2027</span>
+        </div>
+        <div class="flex items-center gap-3 min-w-[210px]">
+          <span id="progressLabel" class="font-semibold text-sky-300 whitespace-nowrap">0 / 12 ultimati (0%)</span>
+          <div class="w-32 h-2.5 bg-slate-700 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Banner notifiche non bloccanti (mai alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 no-print" aria-live="polite"></div>
+
+  <!-- Contenuto principale -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+    <!-- Dati della visita corrente -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Intestazione Visita in Cantiere</h2>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span id="saveStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+            Salvataggio automatico attivo
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div>
+          <label for="visitDate" class="block text-xs font-semibold text-slate-600 mb-1">Data Visita</label>
+          <input id="visitDate" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label for="visitCode" class="block text-xs font-semibold text-slate-600 mb-1">Numero / Codice Visita</label>
+          <input id="visitCode" type="text" placeholder="Es. VIS-2026-014" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label for="dlName" class="block text-xs font-semibold text-slate-600 mb-1">Direttore dei Lavori (DL)</label>
+          <input id="dlName" type="text" placeholder="Nome e titolo professionale" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label for="rupName" class="block text-xs font-semibold text-slate-600 mb-1">RUP / Presenti in cantiere</label>
+          <input id="rupName" type="text" placeholder="Ing. Andrea Montanari, CSE, RTI..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+      </div>
+
+      <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <div>
+          <span class="font-bold text-slate-700">Mandataria (OG1):</span>
+          <span class="text-slate-600">Formula Servizi Soc. Coop.</span>
+        </div>
+        <div>
+          <span class="font-bold text-slate-700">Mandanti (OG11):</span>
+          <span class="text-slate-600">Idrotermica Coop. • CEIR Soc. Cons. Coop. (cons. SIEM Impianti)</span>
+        </div>
+        <div>
+          <span class="font-bold text-slate-700">Scadenza ATUSS:</span>
+          <span class="text-slate-600">31/12/2026 (premio accelerazione max 3%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pannello collassabile Riferimenti Normativi & Atti -->
+    <section id="normativaPanel" class="hidden bg-white rounded-2xl border border-sky-200 shadow-sm p-4 sm:p-5 no-print">
+      <div class="flex items-start justify-between gap-4 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Consultazione Rapida: DM 49/2018, D.Lgs. 36/2023, CSA e Contratto</h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Nota normativa: il <strong>D.M. 7 marzo 2018, n. 49</strong> è stato abrogato/assorbito dal <strong>D.Lgs. 31 marzo 2023, n. 36</strong> (in particolare <strong>Allegato II.14</strong> per Direzione Lavori ed Esecuzione e <strong>Allegato I.7</strong> per contenuti tecnici/contabili).
+          </p>
+        </div>
+        <button id="btnCloseNormativa" type="button" class="text-slate-500 hover:text-slate-800 text-sm font-semibold px-2 py-1">Chiudi</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5">
+          <h3 class="font-bold text-sky-900">Normativa (D.Lgs. 36/2023 & ex DM 49/2018)</h3>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700">
+            <li><strong>Art. 114 & All. II.14:</strong> funzioni DL, direttori operativi, ispettori di cantiere.</li>
+            <li><strong>Art. 120 & All. II.14 art. 5:</strong> varianti, ordini di servizio, nuovi prezzi.</li>
+            <li><strong>Art. 121–122 & All. II.14 artt. 8–10:</strong> sospensioni, riprese, risoluzione.</li>
+            <li><strong>Art. 125–126 & All. II.14 art. 12:</strong> anticipazione, SAL, penali, premio accelerazione.</li>
+          </ul>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5">
+          <h3 class="font-bold text-sky-900">Capitolato Speciale d'Appalto (CSA)</h3>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700">
+            <li><strong>Artt. 1–5:</strong> oggetto, importi (corpo/misura), OG1/OG11, categorie omogenee.</li>
+            <li><strong>Artt. 11, 13–21:</strong> materiali (CPR/NTC 2018), consegna, termini (730 gg), sospensioni, penali 0,6‰.</li>
+            <li><strong>Artt. 21bis–30, 38–40:</strong> contabilità, riserve, SAL, varianti, nuovi prezzi BURERT.</li>
+            <li><strong>Artt. 41–55, 58–65:</strong> sicurezza PSC/POS, subappalto, DURC/congruità, ultimazione, DNSH/CAM.</li>
+          </ul>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1.5">
+          <h3 class="font-bold text-sky-900">Contratto di Appalto (08/04/2025)</h3>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700">
+            <li><strong>Artt. 1–3:</strong> RTI Formula Servizi / Idrotermica / CEIR; € 9.364.938,04 (ribasso 3,017%).</li>
+            <li><strong>Artt. 6–8:</strong> CIG B3B728CFA1, CUP D15B22000870001, tracciabilità, pagamenti disgiunti RTI.</li>
+            <li><strong>Artt. 9–11:</strong> consegna 26/03/2025, 730 gg, penale € 5.618,96/gg, premio ATUSS, collaudo 6 mesi.</li>
+            <li><strong>Artt. 13–17:</strong> subappalto, cauzione € 655.545,66, CAR + postuma 24 mesi, DNSH/Climate proofing.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar Filtri, Aggiunta Step e Azioni Report -->
+    <section class="flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-filter="all" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-700 text-white">Tutti (12)</button>
+        <button data-filter="pending" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Da avviare</button>
+        <button data-filter="running" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">In corso</button>
+        <button data-filter="paused" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">In pausa</button>
+        <button data-filter="completed" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Ultimati</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAddStep" type="button"
+          class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-semibold transition">
+          + Aggiungi Step
+        </button>
+        <button id="btnSaveVisitFile" type="button"
+          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition">
+          Salva Visita (Archivio + File)
+        </button>
+        <button id="btnGenerateReports" type="button"
+          class="px-3.5 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-xs sm:text-sm font-semibold transition">
+          Redigi Report Finali
+        </button>
+      </div>
+    </section>
+
+    <!-- Lista Step Operativi -->
+    <section id="stepsContainer" class="space-y-4 no-print" aria-label="Checklist operativa Direzione Lavori"></section>
+
+    <!-- Sezione Report Finali (Tabellare + Verbale) -->
+    <section id="reportsSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 no-print">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Report Finali di Visita in Cantiere</h2>
+          <p class="text-xs text-slate-500">Due elaborati separati: forma tabellare (con export CSV/HTML/stampa) e verbale formale per il Giornale dei Lavori.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="tabReportTable" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white">1. Report Tabellare</button>
+          <button id="tabReportMinutes" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">2. Verbale di Visita</button>
+          <button id="btnExportCSV" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold">Export CSV</button>
+          <button id="btnExportReportHTML" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold">Export HTML</button>
+          <button id="btnCopyMinutes" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold">Copia Verbale</button>
+          <button id="btnPrintReport" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold">Stampa / PDF</button>
+        </div>
+      </div>
+
+      <div id="reportSummaryMeta" class="text-xs font-semibold text-slate-600"></div>
+
+      <!-- 1. Report Tabellare -->
+      <div id="reportTableView" class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-300">
+              <th class="p-3">#</th>
+              <th class="p-3">Step Operativo</th>
+              <th class="p-3">Stato</th>
+              <th class="p-3">Durata</th>
+              <th class="p-3">Riferimenti</th>
+              <th class="p-3">Note DL</th>
+              <th class="p-3">Allegati</th>
+            </tr>
+          </thead>
+          <tbody id="reportTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+
+      <!-- 2. Verbale di Visita -->
+      <div id="reportMinutesView" class="hidden">
+        <div id="minutesDocument" class="p-5 sm:p-7 bg-slate-50 border border-slate-300 rounded-xl space-y-4 text-sm leading-relaxed text-slate-800"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Disegno / Annotatore ad Alta Risoluzione -->
+  <div id="drawModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="drawModalTitle">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="drawModalTitle" class="font-bold text-sm sm:text-base truncate">Editor / Annotatore Tecnico di Cantiere (HD)</h3>
+          <p id="drawModalSubtitle" class="text-xs text-slate-300 truncate">Annota foto, immagini o schizzi con strumenti vettoriali e note</p>
+        </div>
+        <button id="btnCloseDrawModal" type="button" class="text-slate-300 hover:text-white text-sm font-semibold shrink-0">Chiudi</button>
+      </div>
+
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <!-- Toolbar strumenti annotazione -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-100 p-2.5 rounded-xl border border-slate-200">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Strumenti di annotazione">
+            <button type="button" data-tool="brush" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-700 text-white">Mano libera</button>
+            <button type="button" data-tool="line" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Linea</button>
+            <button type="button" data-tool="arrow" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Freccia</button>
+            <button type="button" data-tool="rect" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Rettangolo</button>
+            <button type="button" data-tool="highlight" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Evidenzia</button>
+            <button type="button" data-tool="text" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Testo/Nota</button>
+            <button type="button" data-tool="eraser" class="draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50">Gomma</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-600">Colore:</span>
+            <button type="button" data-color="#dc2626" class="draw-color w-6 h-6 rounded-full bg-red-600 ring-2 ring-offset-1 ring-sky-600" aria-label="Rosso"></button>
+            <button type="button" data-color="#0f172a" class="draw-color w-6 h-6 rounded-full bg-slate-900" aria-label="Nero"></button>
+            <button type="button" data-color="#0284c7" class="draw-color w-6 h-6 rounded-full bg-sky-600" aria-label="Blu"></button>
+            <button type="button" data-color="#16a34a" class="draw-color w-6 h-6 rounded-full bg-green-600" aria-label="Verde"></button>
+            <button type="button" data-color="#facc15" class="draw-color w-6 h-6 rounded-full bg-yellow-400 border border-slate-300" aria-label="Giallo"></button>
+
+            <label for="drawWidth" class="text-xs font-semibold text-slate-600 ml-1">Tratto:</label>
+            <input id="drawWidth" type="range" min="1" max="16" value="4" class="w-20" />
+
+            <label for="drawFontSize" class="text-xs font-semibold text-slate-600">Testo:</label>
+            <select id="drawFontSize" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+              <option value="18">18px</option>
+              <option value="24" selected>24px</option>
+              <option value="32">32px</option>
+              <option value="44">44px</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Barra note/didascalia e azioni cronologia -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-center">
+          <input id="drawTextInput" type="text" placeholder="Testo nota da inserire sul punto cliccato (es. Copriferro 35 mm)..."
+            class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="drawCaptionInput" type="text" placeholder="Didascalia allegato per Verbale e Report..."
+            class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
+            <button id="btnUndoDraw" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">Annulla (Undo)</button>
+            <button id="btnResetAnnotations" type="button" class="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold">Ripristina Base</button>
+            <button id="btnClearCanvas" type="button" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Svuota</button>
+          </div>
+        </div>
+
+        <!-- Area Canvas HD -->
+        <div class="border border-slate-300 rounded-xl overflow-hidden bg-slate-900/5 flex items-center justify-center p-2">
+          <canvas id="drawCanvas" width="1280" height="720" class="draw-canvas max-w-full max-h-[52vh] w-auto h-auto bg-white rounded-lg shadow-xs block"></canvas>
+        </div>
+
+        <!-- Salvataggio: Sovrascrivi o Nuova Copia -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span id="drawResolutionInfo" class="text-xs text-slate-500 font-mono">Risoluzione: 1280×720 PNG</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnCancelDraw" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Annulla</button>
+            <button id="btnSaveDrawCopy" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Salva come Nuova Copia</button>
+            <button id="btnSaveDrawOverwrite" type="button" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white text-sm font-semibold">Salva / Sovrascrivi Allegato</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Archivio Visite -->
+  <div id="archiveModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="archiveModalTitle">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="archiveModalTitle" class="font-bold text-sm sm:text-base">Archivio Visite in Cantiere (Locale + Import/Export JSON)</h3>
+        <button id="btnCloseArchiveModal" type="button" class="text-slate-300 hover:text-white text-sm font-semibold">Chiudi</button>
+      </div>
+      <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+        <span class="text-xs text-slate-600">Ogni visita salvata può essere ricaricata per consultazione o scaricata come file autonomo.</span>
+        <label class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer">
+          Importa File Visita (.json)
+          <input id="importVisitInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+      <div id="archiveList" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * APPLICAZIONE DIREZIONE LAVORI — CESENA SPORT CITY (NUOVA PISCINA COMUNALE)
+     * Conformità: D.Lgs. 36/2023 (All. II.14 e All. I.7, assorbimento ex DM 49/2018),
+     * Capitolato Speciale d'Appalto e Contratto di Appalto (08/04/2025).
+     */
+
+    const STORAGE_KEY_CURRENT = 'dl_cesena_piscina_current_v1';
+    const STORAGE_KEY_ARCHIVE = 'dl_cesena_piscina_archive_v1';
+
+    const CONTRACT_META = {
+      opera: 'CESENA SPORT CITY — Realizzazione di Nuova Piscina Comunale (Primo Stralcio)',
+      cup: 'D15B22000870001',
+      cig: 'B3B728CFA1',
+      stazioneAppaltante: 'Comune di Cesena / Unione dei Comuni "Valle del Savio"',
+      rti: 'Formula Servizi Soc. Coop. (mandataria OG1) — Idrotermica Coop. (mandante OG11) — CEIR Soc. Cons. Coop. (mandante OG11, consorziata SIEM Impianti)',
+      importoContrattuale: '€ 9.364.938,04 (IVA esclusa, ribasso 3,017%)',
+      penale: '0,6‰ pari a € 5.618,96 / giorno naturale consecutivo',
+      durata: '730 giorni naturali consecutivi',
+      consegna: '26/03/2025 (consegna anticipata / d\'urgenza)',
+      contratto: '08/04/2025 (Rep. Segretario Generale Comune di Cesena)',
+      finanziamento: 'Agenda ATUSS — PR FESR Emilia-Romagna 2021-2027 (scadenza convenzione 31/12/2026)'
+    };
+
+    const DEFAULT_STEPS = [
+      {
+        id: 'step-1',
+        title: '1. Incontro preliminare con RUP, CSE e Direttore di Cantiere',
+        summary: 'Allineamento su ordini del giorno, presenze RTI, deleghe operative e coordinamento sicurezza.',
+        norms: 'D.Lgs. 36/2023 art. 114 e All. II.14 art. 1 (ex DM 49/2018); D.Lgs. 81/2008 art. 92.',
+        csaRefs: 'CSA Artt. 1, 8, 10, 42, 46.',
+        contractRefs: 'Contratto Artt. 1, 2, 12, 17.',
+        dlActions: 'Verificare la presenza del direttore di cantiere delegato, acquisire eventuali segnalazioni del CSE su PSC/POS e registrare i partecipanti nel Giornale dei Lavori.'
+      },
+      {
+        id: 'step-2',
+        title: '2. Verifica cartello di cantiere, recinzioni, accessi e viabilità',
+        summary: 'Controllo cartello (200x300 cm), teli grafici offerta tecnica, varchi, presidi anti-polvere e sicurezza perimetrale.',
+        norms: 'D.Lgs. 36/2023 All. II.14 art. 1; Circ. LL.PP. 1729/UL; D.M. 37/2008 art. 12.',
+        csaRefs: 'CSA Artt. 42, 58 (punti 2, 11, 17, 17.a, 43), 62, 63.',
+        contractRefs: 'Contratto Art. 2 lett. f) Criterio G, Art. 12.',
+        dlActions: 'Accertare l\'esposizione completa dei dati (inclusi subappaltatori autorizzati, CIG/CUP, teli grafici Criterio G) e segnalare eventuali carenze di custodia o viabilità.'
+      },
+      {
+        id: 'step-3',
+        title: '3. Controllo maestranze, tesserini, subappalti e regolarità (DURC/congruità)',
+        summary: 'Riscontro imprese presenti (RTI mandataria/mandanti, subappaltatori, sub-affidamenti), tesserini e LUL.',
+        norms: 'D.Lgs. 36/2023 artt. 11, 119; D.M. 143/2021 (congruità manodopera).',
+        csaRefs: 'CSA Artt. 4, 47, 48, 49, 52, 53.',
+        contractRefs: 'Contratto Artt. 6, 12, 13.',
+        dlActions: 'Verificare che in cantiere operino solo soggetti autorizzati o comunicati, controllare l\'esposizione dei tesserini di riconoscimento e segnalare al RUP eventuali anomalie contributive o subappalti non autorizzati.'
+      },
+      {
+        id: 'step-4',
+        title: '4. Sopralluogo opere strutturali (OG1): scavi, vasche, c.a. e carpenterie',
+        summary: 'Controllo quote, armature, copriferri, prelievo provini calcestruzzo e coerenza con elaborati STR.',
+        norms: 'D.Lgs. 36/2023 art. 114, All. II.14 art. 4 e All. I.7 art. 32; NTC 2018 (D.M. 17/01/2018).',
+        csaRefs: 'CSA Artt. 5 (voce 21), 11, 19.5 (soglia 245 gg), 58 (punti 13, 19, 22, 22bis, 36, 37, 60).',
+        contractRefs: 'Contratto Art. 2 lett. a) elaborati STR, Art. 3.',
+        dlActions: 'Riscontrare le lavorazioni rispetto ai progetti esecutivi strutturali, verificare i verbali di prelievo provini (almeno 1 prelievo/giorno o 100 mc) e la tracciabilità dei centri di trasformazione.'
+      },
+      {
+        id: 'step-5',
+        title: '5. Verifica impianti tecnologici (OG11), trattamento acque e antincendio',
+        summary: 'Controllo reti idriche, vasche compenso/filtrazione, HVAC, impianti elettrici, cabina MT/BT e presidi VVF.',
+        norms: 'D.Lgs. 36/2023 art. 114, All. II.14 art. 4; D.M. 37/2008; norme UNI/VVF.',
+        csaRefs: 'CSA Artt. 4.3 (OG11), 5 (voci 18, 22, 23, 24), 11, 55.5.',
+        contractRefs: 'Contratto Art. 2 lett. a) IMP/VVF e lett. f) Criteri A e B.',
+        dlActions: 'Verificare la corrispondenza delle componentistiche installate alle offerte migliorative (efficienza energetica e illuminazione), la tenuta delle tubazioni e le certificazioni di posa.'
+      },
+      {
+        id: 'step-6',
+        title: '6. Accettazione materiali, certificazioni CPR/CAM e vincoli ATUSS (DNSH)',
+        summary: 'Esame schede tecniche, DoP, campioni, materie riciclate, terre e rocce da scavo e principio DNSH.',
+        norms: 'D.Lgs. 36/2023 All. II.14 art. 4; Reg. UE 305/2011; D.Lgs. 106/2017; D.M. CAM 23/06/2022.',
+        csaRefs: 'CSA Artt. 1.6.r, 7.2.d-e, 11, 58 (punti 10, 22bis, 27–31, 58, 61), 59, 60.',
+        contractRefs: 'Contratto Art. 2 lett. f) Criteri D, I, L, Art. 17.3.',
+        dlActions: 'Vietare l\'impiego di materiali privi di qualificazione o difformi dai CAM/DNSH; archiviare DDT con targhe e codici CER per la rendicontazione ATUSS.'
+      },
+      {
+        id: 'step-7',
+        title: '7. Avanzamento cronoprogramma, soglie inderogabili e premio/penali',
+        summary: 'Monitoraggio tempi rispetto ai 730 gg, soglie CSA (245/483/518/686 gg) e traguardo ATUSS 31/12/2026.',
+        norms: 'D.Lgs. 36/2023 art. 126, All. II.14 art. 1 e All. I.7 art. 30.',
+        csaRefs: 'CSA Artt. 14, 15, 18, 19, 20, 21.',
+        contractRefs: 'Contratto Artt. 9, 10, 10bis.',
+        dlActions: 'Confrontare l\'avanzamento reale con il programma esecutivo; segnalare tempestivamente al RUP eventuali scostamenti rilevanti ai fini delle penali (€ 5.618,96/gg) o del premio di accelerazione.'
+      },
+      {
+        id: 'step-8',
+        title: '8. Contabilità dei lavori (a corpo e a misura), SAL e pagamenti RTI',
+        summary: 'Rilievo geometrico delle opere a misura, quote percentuali a corpo, oneri sicurezza (CSE) e fatturazione mandanti.',
+        norms: 'D.Lgs. 36/2023 art. 125, All. II.14 artt. 12 e 12 c.10 (ex DM 49/2018).',
+        csaRefs: 'CSA Artt. 2, 3, 5, 21bis, 22, 23, 24, 25, 26, 27, 29.',
+        contractRefs: 'Contratto Artt. 3, 6.6, 8.',
+        dlActions: 'Accertare le quantità nette eseguite a misura e le aliquote a corpo senza contabilizzare materiali a piè d\'opera; verificare l\'assenso del CSE sugli oneri di sicurezza e il nullaosta mandataria per le mandanti.'
+      },
+      {
+        id: 'step-9',
+        title: '9. Gestione varianti, ordini di servizio, nuovi prezzi e revisione prezzi',
+        summary: 'Valutazione modifiche in corso d\'opera, verbali concordamento nuovi prezzi (BURERT) e istanze revisione.',
+        norms: 'D.Lgs. 36/2023 artt. 60, 120, All. II.14 art. 5.',
+        csaRefs: 'CSA Artt. 3, 18bis, 31, 38, 40.',
+        contractRefs: 'Contratto Artt. 4, 17.',
+        dlActions: 'Emettere ordini di servizio solo per disposizioni legittime e autorizzate; istruire eventuali nuovi prezzi in contraddittorio e trasmettere al RUP la relazione sulle varianti.'
+      },
+      {
+        id: 'step-10',
+        title: '10. Contestazioni, riserve dell\'esecutore e Collegio Consultivo Tecnico',
+        summary: 'Annotazione riserve, controdeduzioni DL nei termini, processi verbali in contraddittorio e raccordo CCT.',
+        norms: 'D.Lgs. 36/2023 artt. 210, 215, All. II.14 art. 7.',
+        csaRefs: 'CSA Artt. 26bis, 49bis, 50, 50bis, 51.',
+        contractRefs: 'Contratto Art. 16.',
+        dlActions: 'Redigere tempestivamente le deduzioni motivate alle riserve iscritte (entro 15 giorni), trasmettere relazione riservata al RUP e annotare contestazioni e ordini di servizio.'
+      },
+      {
+        id: 'step-11',
+        title: '11. Sospensioni, riprese, imprevisti archeologici e polizze/garanzie',
+        summary: 'Verifica cause di sospensione/ripresa, eventuali rinvenimenti archeologici e vigenza garanzie (CAR/definitiva).',
+        norms: 'D.Lgs. 36/2023 artt. 117, 121, All. II.14 art. 8; D.Lgs. 42/2004 art. 91.',
+        csaRefs: 'CSA Artt. 16, 17, 35, 37, 58.57, 59.4.',
+        contractRefs: 'Contratto Artt. 9, 14, 15.',
+        dlActions: 'In caso di sospensione redigere verbale completo di personale/mezzi e trasmettere al RUP entro 5 giorni; in caso di reperti avvisare Soprintendenza e Sindaco e verificare copertura CAR.'
+      },
+      {
+        id: 'step-12',
+        title: '12. Controlli pre-ultimazione, certificazioni finali, collaudo e chiusura visita',
+        summary: 'Raccolta as-built, DICO, collaudi tecnici, verifiche finali e sottoscrizione del Giornale dei Lavori.',
+        norms: 'D.Lgs. 36/2023 art. 116, All. II.14 artt. 12–23.',
+        csaRefs: 'CSA Artt. 28, 55, 56, 57, 58.59.',
+        contractRefs: 'Contratto Artt. 8.4–8.5, 11, 15.3.',
+        dlActions: 'Verificare la completezza della documentazione richiesta dall\'art. 55.5 prima dell\'ultimazione, controllare la prosecuzione CAR 24 mesi e chiudere la visita archiviando il report.'
+      }
+    ];
+
+    // Stato applicativo
+    let state = {
+      visitDate: new Date().toISOString().slice(0, 10),
+      visitCode: 'VIS-2026-001',
+      dlName: '',
+      rupName: 'Ing. Andrea Montanari (RUP)',
+      filter: 'all',
+      activeReportTab: 'table',
+      steps: []
+    };
+
+    let timerInterval = null;
+    let activeDrawStepId = null;
+    let activeDrawAttId = null;
+    let drawCtx = null;
+    let isDrawing = false;
+    let drawTool = 'brush';
+    let drawColor = '#dc2626';
+    let drawWidth = 4;
+    let drawFontSize = 24;
+    let drawBaseSnapshot = null;
+    let drawHistory = [];
+    let drawStartPos = null;
+    let drawLiveSnapshot = null;
+    let recognitionInstance = null;
+    let activeVoiceStepId = null;
+    let dragSourceIndex = null;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        warn: 'bg-amber-600 text-slate-950 border-amber-400'
+      };
+      el.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function cloneDefaultSteps() {
+      return DEFAULT_STEPS.map((s, idx) => ({
+        ...s,
+        order: idx + 1,
+        status: 'pending', // pending | running | paused | completed
+        elapsedMs: 0,
+        lastTick: null,
+        notes: '',
+        attachments: [] // { id, name, type, dataUrl, label }
+      }));
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.floor((ms || 0) / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(state));
+        const statusEl = document.getElementById('saveStatus');
+        if (statusEl) {
+          statusEl.textContent = `Salvato alle ${new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+      } catch (err) {
+        showToast('Spazio locale pieno o non disponibile: esporta la visita su file.', 'warn');
+      }
+    }
+
+    function loadArchive() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ARCHIVE);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function updateArchiveBadge() {
+      const badge = document.getElementById('archiveCountBadge');
+      if (badge) badge.textContent = String(loadArchive().length);
+    }
+
+    function loadCurrentState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CURRENT);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.steps) && parsed.steps.length > 0) {
+            state = { ...state, ...parsed };
+            return;
+          }
+        }
+      } catch {
+        // Fallback pulito
+      }
+      state.steps = cloneDefaultSteps();
+    }
+
+    function getStatusBadge(status) {
+      const map = {
+        pending: { label: 'Da avviare', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+        running: { label: 'In corso', cls: 'bg-sky-100 text-sky-800 border-sky-300' },
+        paused: { label: 'In pausa', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+        completed: { label: 'Ultimato', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+      };
+      return map[status] || map.pending;
+    }
+
+    function updateProgress() {
+      const total = state.steps.length || 1;
+      const done = state.steps.filter(s => s.status === 'completed').length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('progressLabel').textContent = `${done} / ${total} ultimati (${pct}%)`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderSteps() {
+      const container = document.getElementById('stepsContainer');
+      const filtered = state.steps.filter(s => state.filter === 'all' || s.status === state.filter);
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = active
+          ? 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-700 text-white'
+          : 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50';
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Nessuno step corrisponde al filtro selezionato.</div>`;
+        updateProgress();
+        return;
+      }
+
+      container.innerHTML = filtered.map(step => {
+        const realIndex = state.steps.findIndex(s => s.id === step.id);
+        const badge = getStatusBadge(step.status);
+        const isListening = activeVoiceStepId === step.id;
+
+        return `
+          <article class="step-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4"
+            draggable="true" data-step-id="${escapeHtml(step.id)}" data-index="${realIndex}">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 flex-1 min-w-[240px]">
+                <button type="button" title="Trascina per riordinare" class="drag-handle mt-1.5 px-1.5 py-1 rounded bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-grab text-xs font-bold select-none">
+                  ⋮⋮
+                </button>
+                <div class="flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-slate-400">#${realIndex + 1}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}">${badge.label}</span>
+                    <span class="step-timer font-mono text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded" data-timer-id="${escapeHtml(step.id)}">
+                      ${formatDuration(step.elapsedMs)}
+                    </span>
+                  </div>
+                  <input type="text" data-action="title" data-id="${escapeHtml(step.id)}"
+                    value="${escapeHtml(step.title)}"
+                    aria-label="Titolo step"
+                    class="w-full text-base sm:text-lg font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-sky-600 focus:outline-none py-0.5" />
+                  <p class="text-xs text-slate-500">${escapeHtml(step.summary)}</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-action="info" data-id="${escapeHtml(step.id)}"
+                  class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  title="Apri scheda normativa e contrattuale in nuova scheda">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                  <span>info</span>
+                </button>
+                <button type="button" data-action="move-up" data-id="${escapeHtml(step.id)}" ${realIndex === 0 ? 'disabled' : ''}
+                  class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40" title="Sposta su">↑</button>
+                <button type="button" data-action="move-down" data-id="${escapeHtml(step.id)}" ${realIndex === state.steps.length - 1 ? 'disabled' : ''}
+                  class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40" title="Sposta giù">↓</button>
+                <button type="button" data-action="remove" data-id="${escapeHtml(step.id)}"
+                  class="px-2.5 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold" title="Rimuovi step">✕</button>
+              </div>
+            </div>
+
+            <!-- Controlli di stato -->
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+              <button type="button" data-action="start" data-id="${escapeHtml(step.id)}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold ${step.status === 'running' ? 'bg-sky-100 text-sky-900 border border-sky-300' : 'bg-sky-700 hover:bg-sky-600 text-white'}">
+                ${step.status === 'paused' ? 'Riprendi' : (step.status === 'running' ? 'In esecuzione' : 'Avvia')}
+              </button>
+              <button type="button" data-action="pause" data-id="${escapeHtml(step.id)}" ${step.status !== 'running' ? 'disabled' : ''}
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 disabled:opacity-40">
+                Pausa
+              </button>
+              <button type="button" data-action="complete" data-id="${escapeHtml(step.id)}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+                Ultimato
+              </button>
+              <button type="button" data-action="reset" data-id="${escapeHtml(step.id)}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">
+                Ripristina
+              </button>
+            </div>
+
+            <!-- Note + Dettatura Vocale -->
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-semibold text-slate-700">Appunti e rilievi della Direzione Lavori</label>
+                <button type="button" data-action="voice" data-id="${escapeHtml(step.id)}"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition inline-flex items-center gap-1.5 ${isListening ? 'bg-rose-600 text-white border-rose-700 animate-pulse' : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-300'}">
+                  <span>${isListening ? 'Stop Dettatura' : 'Detta Nota (Voce)'}</span>
+                </button>
+              </div>
+              <textarea data-action="notes" data-id="${escapeHtml(step.id)}" rows="3"
+                placeholder="Scrivi o detta i rilievi tecnici, non conformità, prescrizioni o ordinativi..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">${escapeHtml(step.notes)}</textarea>
+            </div>
+
+            <!-- Allegati Foto e Disegni -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer border border-slate-300">
+                  Galleria / File
+                  <input type="file" accept="image/*" multiple data-action="upload" data-id="${escapeHtml(step.id)}" class="hidden" />
+                </label>
+                <label class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 text-xs font-semibold cursor-pointer border border-sky-200">
+                  Scatta Foto
+                  <input type="file" accept="image/*" capture="environment" data-action="upload" data-id="${escapeHtml(step.id)}" class="hidden" />
+                </label>
+                <button type="button" data-action="draw" data-id="${escapeHtml(step.id)}"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-semibold">
+                  Disegna Schizzo / Schema
+                </button>
+              </div>
+
+              ${step.attachments.length > 0 ? `
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  ${step.attachments.map(att => `
+                    <figure class="relative group border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col">
+                      <img src="${att.dataUrl}" alt="${escapeHtml(att.label || att.name)}" class="w-full h-28 object-cover cursor-pointer" data-action="edit-att" data-id="${escapeHtml(step.id)}" data-att-id="${escapeHtml(att.id)}" />
+                      <div class="px-2 py-1.5 bg-white border-t border-slate-100 flex-1 flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center justify-between gap-1">
+                          <figcaption class="text-[11px] font-medium text-slate-700 truncate">${escapeHtml(att.label || att.name)}</figcaption>
+                          ${att.annotated ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold shrink-0">Annotato</span>' : ''}
+                        </div>
+                        <button type="button" data-action="edit-att" data-id="${escapeHtml(step.id)}" data-att-id="${escapeHtml(att.id)}"
+                          class="w-full px-2 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 hover:text-sky-900 text-[11px] font-semibold transition">
+                          Modifica / Annota
+                        </button>
+                      </div>
+                      <button type="button" data-action="del-att" data-id="${escapeHtml(step.id)}" data-att-id="${escapeHtml(att.id)}"
+                        class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/80 text-white text-xs font-bold flex items-center justify-center hover:bg-rose-600"
+                        title="Elimina allegato">×</button>
+                    </figure>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      updateProgress();
+      bindDragAndDrop();
+      renderReports();
+    }
+
+    function bindDragAndDrop() {
+      const cards = document.querySelectorAll('#stepsContainer .step-card');
+      cards.forEach(card => {
+        card.addEventListener('dragstart', () => {
+          dragSourceIndex = Number(card.dataset.index);
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          cards.forEach(c => c.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', e => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const targetIndex = Number(card.dataset.index);
+          if (dragSourceIndex === null || Number.isNaN(targetIndex) || dragSourceIndex === targetIndex) return;
+          const [moved] = state.steps.splice(dragSourceIndex, 1);
+          state.steps.splice(targetIndex, 0, moved);
+          dragSourceIndex = null;
+          saveState();
+          renderSteps();
+        });
+      });
+    }
+
+    function openInfoTab(stepId) {
+      const step = state.steps.find(s => s.id === stepId);
+      if (!step) return;
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Popup bloccato dal browser: consenti le nuove schede per aprire la scheda info.', 'warn');
+        return;
+      }
+      const html = `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>${escapeHtml(step.title)} — Scheda DL</title>
+        <style>body{font-family:Inter,system-ui,sans-serif;max-width:860px;margin:32px auto;padding:0 20px;color:#0f172a;line-height:1.6}h1{font-size:22px;border-bottom:2px solid #0369a1;padding-bottom:8px}.box{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:14px 0}.lbl{font-size:12px;font-weight:700;text-transform:uppercase;color:#0369a1;margin-bottom:4px}</style></head>
+        <body><h1>${escapeHtml(step.title)}</h1><p>${escapeHtml(step.summary)}</p>
+        <div class="box"><div class="lbl">Normativa</div><div>${escapeHtml(step.norms)}</div></div>
+        <div class="box"><div class="lbl">Capitolato Speciale d'Appalto (CSA)</div><div>${escapeHtml(step.csaRefs)}</div></div>
+        <div class="box"><div class="lbl">Contratto d'Appalto (08/04/2025)</div><div>${escapeHtml(step.contractRefs)}</div></div>
+        <div class="box"><div class="lbl">Adempimenti operativi Direzione Lavori</div><div>${escapeHtml(step.dlActions)}</div></div>
+        </body></html>`;
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+    }
+
+    function toggleVoiceDictation(stepId) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Dettatura vocale non supportata da questo browser.', 'warn');
+        return;
+      }
+      if (recognitionInstance && activeVoiceStepId === stepId) {
+        recognitionInstance.stop();
+        recognitionInstance = null;
+        activeVoiceStepId = null;
+        renderSteps();
+        return;
+      }
+      if (recognitionInstance) {
+        recognitionInstance.stop();
+      }
+      const rec = new SpeechRecognition();
+      rec.lang = 'it-IT';
+      rec.interimResults = false;
+      rec.continuous = true;
+      activeVoiceStepId = stepId;
+      recognitionInstance = rec;
+      renderSteps();
+
+      rec.onresult = event => {
+        const step = state.steps.find(s => s.id === stepId);
+        if (!step) return;
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) transcript += event.results[i][0].transcript + ' ';
+        }
+        if (transcript.trim()) {
+          step.notes = (step.notes ? step.notes.trim() + ' ' : '') + transcript.trim();
+          saveState();
+          renderSteps();
+        }
+      };
+      rec.onerror = () => {
+        showToast('Errore durante la dettatura vocale.', 'warn');
+        activeVoiceStepId = null;
+        recognitionInstance = null;
+        renderSteps();
+      };
+      rec.onend = () => {
+        activeVoiceStepId = null;
+        recognitionInstance = null;
+        renderSteps();
+      };
+      rec.start();
+    }
+
+    // Canvas disegno / annotatore HD
+    function setDrawTool(tool) {
+      drawTool = tool;
+      document.querySelectorAll('.draw-tool').forEach(btn => {
+        const active = btn.dataset.tool === tool;
+        btn.className = active
+          ? 'draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-700 text-white'
+          : 'draw-tool px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50';
+      });
+    }
+
+    function pushDrawHistory() {
+      const canvas = document.getElementById('drawCanvas');
+      if (!drawCtx) return;
+      drawHistory.push(drawCtx.getImageData(0, 0, canvas.width, canvas.height));
+      if (drawHistory.length > 25) drawHistory.shift();
+    }
+
+    function updateResolutionLabel() {
+      const canvas = document.getElementById('drawCanvas');
+      const lbl = document.getElementById('drawResolutionInfo');
+      if (lbl) lbl.textContent = `Risoluzione: ${canvas.width}×${canvas.height} PNG`;
+    }
+
+    function openDrawModal(stepId, attachmentId = null) {
+      activeDrawStepId = stepId;
+      activeDrawAttId = attachmentId;
+      const step = state.steps.find(s => s.id === stepId);
+      const existingAtt = attachmentId && step ? step.attachments.find(a => a.id === attachmentId) : null;
+
+      const modal = document.getElementById('drawModal');
+      const canvas = document.getElementById('drawCanvas');
+      drawCtx = canvas.getContext('2d');
+      drawHistory = [];
+      drawBaseSnapshot = null;
+
+      setDrawTool('brush');
+      drawColor = '#dc2626';
+      drawWidth = 4;
+      drawFontSize = 24;
+      document.getElementById('drawWidth').value = '4';
+      document.getElementById('drawFontSize').value = '24';
+      document.getElementById('drawTextInput').value = '';
+      document.getElementById('drawCaptionInput').value = existingAtt ? (existingAtt.label || existingAtt.name || '') : `Schizzo tecnico — ${step ? step.title : 'Step'}`;
+      document.getElementById('drawModalTitle').textContent = existingAtt
+        ? 'Editor / Annotatore Allegato (HD)'
+        : 'Nuovo Schizzo / Schema Tecnico (HD)';
+      document.getElementById('drawModalSubtitle').textContent = step
+        ? `${step.title} ${existingAtt ? '• Modifica allegato esistente' : '• Nuovo elaborato grafico'}`
+        : '';
+      document.getElementById('btnSaveDrawOverwrite').classList.toggle('hidden', !existingAtt);
+
+      const finalizeInit = () => {
+        drawBaseSnapshot = drawCtx.getImageData(0, 0, canvas.width, canvas.height);
+        pushDrawHistory();
+        updateResolutionLabel();
+        modal.classList.remove('hidden');
+      };
+
+      if (existingAtt && existingAtt.dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1600;
+          const maxH = 1200;
+          let w = img.naturalWidth || 1280;
+          let h = img.naturalHeight || 720;
+          const scale = Math.min(1, maxW / w, maxH / h);
+          w = Math.max(640, Math.round(w * scale));
+          h = Math.max(360, Math.round(h * scale));
+          canvas.width = w;
+          canvas.height = h;
+          drawCtx.fillStyle = '#ffffff';
+          drawCtx.fillRect(0, 0, w, h);
+          drawCtx.drawImage(img, 0, 0, w, h);
+          finalizeInit();
+        };
+        img.onerror = () => {
+          canvas.width = 1280;
+          canvas.height = 720;
+          drawCtx.fillStyle = '#ffffff';
+          drawCtx.fillRect(0, 0, canvas.width, canvas.height);
+          finalizeInit();
+        };
+        img.src = existingAtt.dataUrl;
+      } else {
+        canvas.width = 1280;
+        canvas.height = 720;
+        drawCtx.fillStyle = '#ffffff';
+        drawCtx.fillRect(0, 0, canvas.width, canvas.height);
+        finalizeInit();
+      }
+    }
+
+    function closeDrawModal() {
+      document.getElementById('drawModal').classList.add('hidden');
+      activeDrawStepId = null;
+      activeDrawAttId = null;
+    }
+
+    function drawArrowOnCtx(ctx, from, to, color, width) {
+      const headLen = Math.max(14, width * 4);
+      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(to.x, to.y);
+      ctx.lineTo(to.x - headLen * Math.cos(angle - Math.PI / 6), to.y - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(to.x - headLen * Math.cos(angle + Math.PI / 6), to.y - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function commitCanvasAttachment(overwrite) {
+      if (!activeDrawStepId) return;
+      const step = state.steps.find(s => s.id === activeDrawStepId);
+      if (!step) return;
+      const canvas = document.getElementById('drawCanvas');
+      const dataUrl = canvas.toDataURL('image/png');
+      const caption = (document.getElementById('drawCaptionInput').value || '').trim();
+
+      if (overwrite && activeDrawAttId) {
+        const idx = step.attachments.findIndex(a => a.id === activeDrawAttId);
+        if (idx !== -1) {
+          const prev = step.attachments[idx];
+          step.attachments[idx] = {
+            ...prev,
+            label: caption || prev.label || prev.name,
+            type: 'image/png',
+            dataUrl,
+            annotated: true,
+            updatedAt: new Date().toISOString()
+          };
+          saveState();
+          closeDrawModal();
+          renderSteps();
+          showToast('Allegato aggiornato e sovrascritto nello step.', 'success');
+          return;
+        }
+      }
+
+      step.attachments.push({
+        id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name: `annotazione_${state.visitCode || 'visita'}.png`,
+        label: caption || (activeDrawAttId ? 'Copia annotata' : 'Schizzo tecnico DL'),
+        origin: activeDrawAttId ? 'copia-annotata' : 'schizzo-hd',
+        type: 'image/png',
+        dataUrl,
+        annotated: true,
+        updatedAt: new Date().toISOString()
+      });
+      saveState();
+      closeDrawModal();
+      renderSteps();
+      showToast('Nuova copia annotata salvata nello step.', 'success');
+    }
+
+    function initCanvasEvents() {
+      const canvas = document.getElementById('drawCanvas');
+      const getPos = e => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      };
+
+      const start = e => {
+        if (!drawCtx) return;
+        e.preventDefault();
+        const pos = getPos(e);
+
+        if (drawTool === 'text') {
+          const textVal = (document.getElementById('drawTextInput').value || '').trim();
+          if (!textVal) {
+            showToast('Inserisci prima il testo della nota nel campo dedicato, poi clicca sull\'immagine.', 'warn');
+            return;
+          }
+          pushDrawHistory();
+          drawCtx.save();
+          drawCtx.font = `700 ${drawFontSize}px Inter, system-ui, sans-serif`;
+          const metrics = drawCtx.measureText(textVal);
+          const pad = Math.round(drawFontSize * 0.35);
+          const boxW = metrics.width + pad * 2;
+          const boxH = drawFontSize + pad * 1.4;
+          drawCtx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          drawCtx.fillRect(pos.x - pad, pos.y - drawFontSize - pad * 0.4, boxW, boxH);
+          drawCtx.strokeStyle = drawColor;
+          drawCtx.lineWidth = 2;
+          drawCtx.strokeRect(pos.x - pad, pos.y - drawFontSize - pad * 0.4, boxW, boxH);
+          drawCtx.fillStyle = drawColor;
+          drawCtx.fillText(textVal, pos.x, pos.y);
+          drawCtx.restore();
+          showToast('Nota testuale applicata sull\'immagine.', 'success');
+          return;
+        }
+
+        isDrawing = true;
+        drawStartPos = pos;
+        drawLiveSnapshot = drawCtx.getImageData(0, 0, canvas.width, canvas.height);
+        pushDrawHistory();
+
+        if (drawTool === 'brush' || drawTool === 'eraser') {
+          drawCtx.beginPath();
+          drawCtx.moveTo(pos.x, pos.y);
+        }
+      };
+
+      const move = e => {
+        if (!isDrawing || !drawCtx || !drawStartPos) return;
+        e.preventDefault();
+        const pos = getPos(e);
+
+        if (drawTool === 'brush' || drawTool === 'eraser') {
+          drawCtx.lineCap = 'round';
+          drawCtx.lineJoin = 'round';
+          drawCtx.lineWidth = drawTool === 'eraser' ? drawWidth * 3 : drawWidth;
+          drawCtx.strokeStyle = drawTool === 'eraser' ? '#ffffff' : drawColor;
+          drawCtx.lineTo(pos.x, pos.y);
+          drawCtx.stroke();
+        } else if (drawLiveSnapshot) {
+          drawCtx.putImageData(drawLiveSnapshot, 0, 0);
+          if (drawTool === 'line') {
+            drawCtx.save();
+            drawCtx.strokeStyle = drawColor;
+            drawCtx.lineWidth = drawWidth;
+            drawCtx.lineCap = 'round';
+            drawCtx.beginPath();
+            drawCtx.moveTo(drawStartPos.x, drawStartPos.y);
+            drawCtx.lineTo(pos.x, pos.y);
+            drawCtx.stroke();
+            drawCtx.restore();
+          } else if (drawTool === 'arrow') {
+            drawArrowOnCtx(drawCtx, drawStartPos, pos, drawColor, drawWidth);
+          } else if (drawTool === 'rect') {
+            drawCtx.save();
+            drawCtx.strokeStyle = drawColor;
+            drawCtx.lineWidth = drawWidth;
+            drawCtx.strokeRect(drawStartPos.x, drawStartPos.y, pos.x - drawStartPos.x, pos.y - drawStartPos.y);
+            drawCtx.restore();
+          } else if (drawTool === 'highlight') {
+            drawCtx.save();
+            drawCtx.fillStyle = drawColor === '#0f172a' ? 'rgba(250, 204, 21, 0.35)' : drawColor;
+            drawCtx.globalAlpha = 0.32;
+            drawCtx.fillRect(drawStartPos.x, drawStartPos.y, pos.x - drawStartPos.x, pos.y - drawStartPos.y);
+            drawCtx.restore();
+          }
+        }
+      };
+
+      const end = () => {
+        if (!isDrawing || !drawCtx) return;
+        isDrawing = false;
+        drawStartPos = null;
+        drawLiveSnapshot = null;
+        drawCtx.closePath();
+      };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+
+      document.querySelectorAll('.draw-tool').forEach(btn => {
+        btn.addEventListener('click', () => setDrawTool(btn.dataset.tool));
+      });
+
+      document.querySelectorAll('.draw-color').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (drawTool === 'eraser') setDrawTool('brush');
+          drawColor = btn.dataset.color;
+          document.querySelectorAll('.draw-color').forEach(b => b.classList.remove('ring-2', 'ring-offset-1', 'ring-sky-600'));
+          btn.classList.add('ring-2', 'ring-offset-1', 'ring-sky-600');
+        });
+      });
+
+      document.getElementById('drawWidth').addEventListener('input', e => {
+        drawWidth = Number(e.target.value) || 4;
+      });
+
+      document.getElementById('drawFontSize').addEventListener('change', e => {
+        drawFontSize = Number(e.target.value) || 24;
+      });
+
+      document.getElementById('btnUndoDraw').addEventListener('click', () => {
+        if (!drawCtx || drawHistory.length <= 1) {
+          showToast('Nessun altro tratto da annullare.', 'info');
+          return;
+        }
+        drawHistory.pop();
+        const prev = drawHistory[drawHistory.length - 1];
+        drawCtx.putImageData(prev, 0, 0);
+        showToast('Ultimo tratto annullato.', 'info');
+      });
+
+      document.getElementById('btnResetAnnotations').addEventListener('click', () => {
+        if (!drawCtx || !drawBaseSnapshot) return;
+        pushDrawHistory();
+        drawCtx.putImageData(drawBaseSnapshot, 0, 0);
+        showToast('Annotazioni ripristinate alla base originale.', 'info');
+      });
+
+      document.getElementById('btnClearCanvas').addEventListener('click', () => {
+        if (!drawCtx) return;
+        pushDrawHistory();
+        drawCtx.fillStyle = '#ffffff';
+        drawCtx.fillRect(0, 0, canvas.width, canvas.height);
+      });
+
+      document.getElementById('btnSaveDrawCopy').addEventListener('click', () => commitCanvasAttachment(false));
+      document.getElementById('btnSaveDrawOverwrite').addEventListener('click', () => commitCanvasAttachment(true));
+
+      document.getElementById('btnCloseDrawModal').addEventListener('click', closeDrawModal);
+      document.getElementById('btnCancelDraw').addEventListener('click', closeDrawModal);
+    }
+
+    // Timer globale per step in esecuzione
+    function startTimerLoop() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        const now = Date.now();
+        let anyRunning = false;
+        state.steps.forEach(step => {
+          if (step.status === 'running') {
+            anyRunning = true;
+            const delta = step.lastTick ? (now - step.lastTick) : 1000;
+            step.elapsedMs += delta;
+            step.lastTick = now;
+            const el = document.querySelector(`[data-timer-id="${step.id}"]`);
+            if (el) el.textContent = formatDuration(step.elapsedMs);
+          }
+        });
+        if (anyRunning) {
+          try { localStorage.setItem(STORAGE_KEY_CURRENT, JSON.stringify(state)); } catch {}
+        }
+      }, 1000);
+    }
+
+    // Rendering dei due Report Finali (Tabellare + Verbale)
+    function renderReports() {
+      const tbody = document.getElementById('reportTableBody');
+      const totalMs = state.steps.reduce((acc, s) => acc + (s.elapsedMs || 0), 0);
+      const completedCount = state.steps.filter(s => s.status === 'completed').length;
+
+      document.getElementById('reportSummaryMeta').textContent =
+        `Visita ${state.visitCode || '—'} del ${state.visitDate || '—'} • Ultimati: ${completedCount}/${state.steps.length} • Tempo totale: ${formatDuration(totalMs)}`;
+
+      tbody.innerHTML = state.steps.map((step, i) => {
+        const badge = getStatusBadge(step.status);
+        return `
+          <tr>
+            <td class="p-3 font-semibold text-slate-500">${i + 1}</td>
+            <td class="p-3 font-semibold text-slate-900">${escapeHtml(step.title)}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}">${badge.label}</span></td>
+            <td class="p-3 font-mono text-xs">${formatDuration(step.elapsedMs)}</td>
+            <td class="p-3 text-xs text-slate-600">${escapeHtml(step.csaRefs)}<br/><span class="text-slate-400">${escapeHtml(step.contractRefs)}</span></td>
+            <td class="p-3 text-xs whitespace-pre-line">${escapeHtml(step.notes || '—')}</td>
+            <td class="p-3 text-xs">${step.attachments.length} allegat${step.attachments.length === 1 ? 'o' : 'i'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const minutesEl = document.getElementById('minutesDocument');
+      minutesEl.innerHTML = `
+        <table class="minutes-step-table">
+          <tbody>
+            <tr>
+              <td class="bg-slate-100 font-semibold text-slate-800" style="width: 68%;">
+                <div class="text-[11px] uppercase tracking-wider font-bold text-sky-900">Verbale di Visita in Cantiere / Giornale dei Lavori</div>
+                <div class="text-base font-extrabold text-slate-900">${escapeHtml(CONTRACT_META.opera)}</div>
+                <div class="text-xs text-slate-600 font-normal">${escapeHtml(CONTRACT_META.stazioneAppaltante)} • CUP ${CONTRACT_META.cup} • CIG ${CONTRACT_META.cig}</div>
+              </td>
+              <td class="bg-slate-50 text-xs text-slate-700" style="width: 32%;">
+                <div><strong>Visita:</strong> ${escapeHtml(state.visitCode || '—')}</div>
+                <div><strong>Data:</strong> ${escapeHtml(state.visitDate || '—')}</div>
+                <div><strong>Durata cumulata:</strong> ${formatDuration(totalMs)}</div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="text-sm text-slate-800">
+                In data <strong>${escapeHtml(state.visitDate || '—')}</strong>, il Direttore dei Lavori <strong>${escapeHtml(state.dlName || '[Da compilare]')}</strong>,
+                con la partecipazione/raccordo di <strong>${escapeHtml(state.rupName || 'RUP / CSE / RTI')}</strong>, ha effettuato visita di controllo presso il cantiere
+                relativo all'appalto affidato al RTI <strong>${escapeHtml(CONTRACT_META.rti)}</strong> (importo contrattuale ${CONTRACT_META.importoContrattuale},
+                consegna ${CONTRACT_META.consegna}, contratto ${CONTRACT_META.contratto}, finanziamento ${CONTRACT_META.finanziamento}),
+                in conformità al <strong>D.Lgs. 36/2023 (Allegato II.14 e I.7, ex DM 49/2018)</strong>, al Capitolato Speciale d'Appalto e al Contratto.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="space-y-4">
+          ${state.steps.map((step, i) => `
+            <table class="minutes-step-table">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="text-left text-xs font-bold text-slate-900" style="width: 10%;">Step ${i + 1}</th>
+                  <th class="text-left text-xs font-bold text-slate-900" style="width: 62%;">${escapeHtml(step.title)}</th>
+                  <th class="text-left text-xs font-semibold text-slate-700" style="width: 28%;">${getStatusBadge(step.status).label} — <span class="font-mono">${formatDuration(step.elapsedMs)}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-xs font-semibold text-slate-600 bg-slate-50">Riferimenti</td>
+                  <td colspan="2" class="text-xs text-slate-600">
+                    <div><strong>Normativa:</strong> ${escapeHtml(step.norms)}</div>
+                    <div><strong>CSA:</strong> ${escapeHtml(step.csaRefs)} • <strong>Contratto:</strong> ${escapeHtml(step.contractRefs)}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-xs font-semibold text-slate-600 bg-slate-50">Rilievi DL</td>
+                  <td colspan="2" class="text-sm text-slate-800 whitespace-pre-line">${escapeHtml(step.notes || 'Nessuna annotazione particolare registrata nel presente passaggio.')}</td>
+                </tr>
+                ${step.attachments.length ? `
+                  <tr>
+                    <td class="text-xs font-semibold text-sky-900 bg-sky-50/60">Allegati (${step.attachments.length})</td>
+                    <td colspan="2" class="bg-white">
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 report-att-grid">
+                        ${step.attachments.map((a, idxAtt) => `
+                          <figure class="minutes-figure">
+                            <img src="${a.dataUrl}" alt="${escapeHtml(a.label || a.name || 'Allegato')}" class="report-att-img" />
+                            <figcaption class="px-2.5 py-1.5 text-[11px] text-slate-700 border-t border-slate-200 bg-white">
+                              <strong>Fig. ${i + 1}.${idxAtt + 1}:</strong> ${escapeHtml(a.label || a.name || 'Allegato')}
+                              ${a.annotated ? ' <span class="text-sky-700 font-semibold">(annotato)</span>' : ''}
+                            </figcaption>
+                          </figure>
+                        `).join('')}
+                      </div>
+                    </td>
+                  </tr>
+                ` : ''}
+              </tbody>
+            </table>
+          `).join('')}
+        </div>
+        <table class="minutes-step-table mt-4">
+          <tbody>
+            <tr class="text-center text-xs text-slate-700">
+              <td style="width: 33.33%;">La Direzione dei Lavori<br/><br/><strong>${escapeHtml(state.dlName || '___________________')}</strong></td>
+              <td style="width: 33.33%;">Per presa visione — RTI Appaltatore<br/><br/><strong>Formula Servizi / Mandanti</strong></td>
+              <td style="width: 33.33%;">Visto / Raccordo RUP<br/><br/><strong>${escapeHtml(state.rupName || 'Ing. Andrea Montanari')}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function exportCSV() {
+      const headers = ['Ordine', 'Step', 'Stato', 'Durata', 'CSA', 'Contratto', 'Note', 'Allegati'];
+      const rows = state.steps.map((s, idx) => [
+        idx + 1,
+        s.title,
+        getStatusBadge(s.status).label,
+        formatDuration(s.elapsedMs),
+        s.csaRefs,
+        s.contractRefs,
+        (s.notes || '').replace(/\r?\n/g, ' '),
+        s.attachments.length
+      ]);
+      const csv = [headers, ...rows]
+        .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+      downloadFile(csv, `report_tabellare_${state.visitCode || 'visita'}_${state.visitDate || ''}.csv`, 'text/csv;charset=utf-8;');
+      showToast('CSV esportato.', 'success');
+    }
+
+    function exportReportHTML() {
+      const tableHtml = document.getElementById('reportTableView').outerHTML;
+      const minutesHtml = document.getElementById('minutesDocument').outerHTML;
+      const doc = `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Report DL ${escapeHtml(state.visitCode)}</title>
+        <style>body{font-family:Inter,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-bottom:28px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:12px}th{background:#f1f5f9}.page-break{page-break-before:always}figure{break-inside:avoid;margin:0}img{max-width:100%;height:auto;display:block}</style></head>
+        <body>${tableHtml}<div class="page-break"></div>${minutesHtml}</body></html>`;
+      downloadFile(doc, `report_DL_${state.visitCode || 'visita'}_${state.visitDate || ''}.html`, 'text/html;charset=utf-8;');
+      showToast('Report HTML standalone con immagini embedded scaricato.', 'success');
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function saveVisitToArchiveAndFile() {
+      const archive = loadArchive();
+      const record = {
+        id: 'visit-' + Date.now(),
+        savedAt: new Date().toISOString(),
+        visit: JSON.parse(JSON.stringify(state))
+      };
+      archive.unshift(record);
+      try {
+        localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(archive.slice(0, 30)));
+      } catch {
+        showToast('Archivio locale pieno: esporto comunque il file JSON autonomo.', 'warn');
+      }
+      updateArchiveBadge();
+      downloadFile(
+        JSON.stringify(record, null, 2),
+        `visita_DL_${state.visitCode || 'visita'}_${state.visitDate || ''}.json`,
+        'application/json'
+      );
+      showToast('Visita salvata in archivio e scaricata come file JSON.', 'success');
+    }
+
+    function renderArchiveModal() {
+      const list = document.getElementById('archiveList');
+      const archive = loadArchive();
+      if (archive.length === 0) {
+        list.innerHTML = `<div class="text-sm text-slate-500 text-center py-8">Nessuna visita salvata in archivio.</div>`;
+        return;
+      }
+      list.innerHTML = archive.map(rec => {
+        const v = rec.visit || {};
+        const done = (v.steps || []).filter(s => s.status === 'completed').length;
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+            <div>
+              <div class="font-bold text-sm text-slate-900">${escapeHtml(v.visitCode || 'Visita')} — ${escapeHtml(v.visitDate || '')}</div>
+              <div class="text-xs text-slate-600">DL: ${escapeHtml(v.dlName || '—')} • Step ultimati: ${done}/${(v.steps || []).length}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-archive-load="${escapeHtml(rec.id)}" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold hover:bg-sky-600">Carica</button>
+              <button type="button" data-archive-dl="${escapeHtml(rec.id)}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-100">Scarica JSON</button>
+              <button type="button" data-archive-del="${escapeHtml(rec.id)}" class="px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50">Elimina</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function bindEvents() {
+      // Intestazione visita
+      ['visitDate', 'visitCode', 'dlName', 'rupName'].forEach(field => {
+        const el = document.getElementById(field);
+        el.value = state[field] || '';
+        el.addEventListener('input', () => {
+          state[field] = el.value;
+          saveState();
+          renderReports();
+        });
+      });
+
+      // Pannello riferimenti
+      document.getElementById('btnToggleNormativa').addEventListener('click', () => {
+        document.getElementById('normativaPanel').classList.toggle('hidden');
+      });
+      document.getElementById('btnCloseNormativa').addEventListener('click', () => {
+        document.getElementById('normativaPanel').classList.add('hidden');
+      });
+
+      // Filtri
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          renderSteps();
+        });
+      });
+
+      // Aggiungi step personalizzato
+      document.getElementById('btnAddStep').addEventListener('click', () => {
+        state.steps.push({
+          id: 'step-' + Date.now(),
+          title: `${state.steps.length + 1}. Verifica aggiuntiva di cantiere`,
+          summary: 'Controllo personalizzato definito dalla Direzione Lavori.',
+          norms: 'D.Lgs. 36/2023 art. 114 e All. II.14 (ex DM 49/2018).',
+          csaRefs: 'CSA Artt. 1, 11, 58.',
+          contractRefs: 'Contratto Artt. 1, 2, 17.',
+          dlActions: 'Eseguire la verifica specifica, annotare le risultanze e allegare documentazione fotografica o grafica.',
+          status: 'pending',
+          elapsedMs: 0,
+          lastTick: null,
+          notes: '',
+          attachments: []
+        });
+        saveState();
+        renderSteps();
+        showToast('Nuovo step aggiunto.', 'success');
+      });
+
+      // Nuova visita
+      document.getElementById('btnNewVisit').addEventListener('click', () => {
+        state.visitDate = new Date().toISOString().slice(0, 10);
+        state.visitCode = 'VIS-' + new Date().getFullYear() + '-' + String(loadArchive().length + 1).padStart(3, '0');
+        state.steps = cloneDefaultSteps();
+        saveState();
+        document.getElementById('visitDate').value = state.visitDate;
+        document.getElementById('visitCode').value = state.visitCode;
+        renderSteps();
+        showToast('Nuova visita inizializzata con i 12 step standard.', 'info');
+      });
+
+      // Delegazione eventi sulle card step
+      const container = document.getElementById('stepsContainer');
+      container.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const stepId = btn.dataset.id;
+        const idx = state.steps.findIndex(s => s.id === stepId);
+        if (idx === -1) return;
+        const step = state.steps[idx];
+
+        if (action === 'info') {
+          openInfoTab(stepId);
+        } else if (action === 'move-up' && idx > 0) {
+          const [moved] = state.steps.splice(idx, 1);
+          state.steps.splice(idx - 1, 0, moved);
+          saveState();
+          renderSteps();
+        } else if (action === 'move-down' && idx < state.steps.length - 1) {
+          const [moved] = state.steps.splice(idx, 1);
+          state.steps.splice(idx + 1, 0, moved);
+          saveState();
+          renderSteps();
+        } else if (action === 'remove') {
+          if (state.steps.length <= 1) {
+            showToast('Deve restare almeno uno step operativo.', 'warn');
+            return;
+          }
+          state.steps.splice(idx, 1);
+          saveState();
+          renderSteps();
+          showToast('Step rimosso.', 'info');
+        } else if (action === 'start') {
+          step.status = 'running';
+          step.lastTick = Date.now();
+          saveState();
+          renderSteps();
+        } else if (action === 'pause') {
+          if (step.status === 'running' && step.lastTick) {
+            step.elapsedMs += Date.now() - step.lastTick;
+          }
+          step.status = 'paused';
+          step.lastTick = null;
+          saveState();
+          renderSteps();
+        } else if (action === 'complete') {
+          if (step.status === 'running' && step.lastTick) {
+            step.elapsedMs += Date.now() - step.lastTick;
+          }
+          step.status = 'completed';
+          step.lastTick = null;
+          saveState();
+          renderSteps();
+        } else if (action === 'reset') {
+          step.status = 'pending';
+          step.elapsedMs = 0;
+          step.lastTick = null;
+          saveState();
+          renderSteps();
+        } else if (action === 'voice') {
+          toggleVoiceDictation(stepId);
+        } else if (action === 'draw') {
+          openDrawModal(stepId, null);
+        } else if (action === 'edit-att') {
+          const attId = btn.dataset.attId;
+          openDrawModal(stepId, attId);
+        } else if (action === 'del-att') {
+          const attId = btn.dataset.attId;
+          step.attachments = step.attachments.filter(a => a.id !== attId);
+          saveState();
+          renderSteps();
+        }
+      });
+
+      container.addEventListener('input', e => {
+        const target = e.target;
+        const stepId = target.dataset.id;
+        if (!stepId) return;
+        const step = state.steps.find(s => s.id === stepId);
+        if (!step) return;
+        if (target.dataset.action === 'title') {
+          step.title = target.value;
+          saveState();
+          renderReports();
+        } else if (target.dataset.action === 'notes') {
+          step.notes = target.value;
+          saveState();
+          renderReports();
+        }
+      });
+
+      container.addEventListener('change', e => {
+        const target = e.target;
+        if (target.dataset.action !== 'upload') return;
+        const step = state.steps.find(s => s.id === target.dataset.id);
+        if (!step || !target.files) return;
+
+        Array.from(target.files).forEach(file => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            step.attachments.push({
+              id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              name: file.name,
+              label: file.name,
+              type: file.type,
+              dataUrl: ev.target.result
+            });
+            saveState();
+            renderSteps();
+            showToast(`Allegato "${file.name}" aggiunto.`, 'success');
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      // Report tabs & export
+      document.getElementById('tabReportTable').addEventListener('click', () => {
+        document.getElementById('reportTableView').classList.remove('hidden');
+        document.getElementById('reportMinutesView').classList.add('hidden');
+        document.getElementById('tabReportTable').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white';
+        document.getElementById('tabReportMinutes').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+
+      document.getElementById('tabReportMinutes').addEventListener('click', () => {
+        document.getElementById('reportMinutesView').classList.remove('hidden');
+        document.getElementById('reportTableView').classList.add('hidden');
+        document.getElementById('tabReportMinutes').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white';
+        document.getElementById('tabReportTable').className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+
+      document.getElementById('btnGenerateReports').addEventListener('click', () => {
+        renderReports();
+        document.getElementById('reportsSection').scrollIntoView({ behavior: 'smooth' });
+        showToast('Report tabellare e verbale aggiornati.', 'success');
+      });
+
+      document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+      document.getElementById('btnExportReportHTML').addEventListener('click', exportReportHTML);
+      document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+
+      document.getElementById('btnCopyMinutes').addEventListener('click', () => {
+        const text = document.getElementById('minutesDocument').innerText;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Testo del verbale copiato negli appunti.', 'success');
+      });
+
+      // Archivio visite
+      document.getElementById('btnSaveVisitFile').addEventListener('click', saveVisitToArchiveAndFile);
+      document.getElementById('btnOpenArchive').addEventListener('click', () => {
+        renderArchiveModal();
+        document.getElementById('archiveModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseArchiveModal').addEventListener('click', () => {
+        document.getElementById('archiveModal').classList.add('hidden');
+      });
+
+      document.getElementById('archiveList').addEventListener('click', e => {
+        const loadId = e.target.dataset.archiveLoad;
+        const dlId = e.target.dataset.archiveDl;
+        const delId = e.target.dataset.archiveDel;
+        const archive = loadArchive();
+
+        if (loadId) {
+          const found = archive.find(r => r.id === loadId);
+          if (found && found.visit) {
+            state = JSON.parse(JSON.stringify(found.visit));
+            saveState();
+            ['visitDate', 'visitCode', 'dlName', 'rupName'].forEach(f => {
+              document.getElementById(f).value = state[f] || '';
+            });
+            renderSteps();
+            document.getElementById('archiveModal').classList.add('hidden');
+            showToast('Visita caricata dall\'archivio.', 'success');
+          }
+        } else if (dlId) {
+          const found = archive.find(r => r.id === dlId);
+          if (found) {
+            downloadFile(JSON.stringify(found, null, 2), `${found.id}.json`, 'application/json');
+          }
+        } else if (delId) {
+          const next = archive.filter(r => r.id !== delId);
+          localStorage.setItem(STORAGE_KEY_ARCHIVE, JSON.stringify(next));
+          updateArchiveBadge();
+          renderArchiveModal();
+          showToast('Visita eliminata dall\'archivio locale.', 'info');
+        }
+      });
+
+      document.getElementById('importVisitInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || ''));
+            const loadedVisit = parsed.visit || parsed;
+            if (!Array.isArray(loadedVisit.steps)) {
+              showToast('File JSON non valido per una visita DL.', 'warn');
+              return;
+            }
+            state = { ...state, ...loadedVisit };
+            saveState();
+            ['visitDate', 'visitCode', 'dlName', 'rupName'].forEach(f => {
+              document.getElementById(f).value = state[f] || '';
+            });
+            renderSteps();
+            document.getElementById('archiveModal').classList.add('hidden');
+            showToast('Visita importata con successo.', 'success');
+          } catch {
+            showToast('Impossibile leggere il file JSON.', 'warn');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadCurrentState();
+      updateArchiveBadge();
+      initCanvasEvents();
+      bindEvents();
+      initPwaSupport();
+      renderSteps();
+      startTimerLoop();
+    });
+
+    /**
+     * Inizializzazione PWA in singolo file:
+     * - Genera manifest.json e Service Worker via Blob URL (se servito su HTTPS o localhost).
+     * - Gestisce beforeinstallprompt e fornisce istruzioni di installazione su iOS/fallback.
+     */
+    function initPwaSupport() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <rect width="512" height="512" rx="96" fill="#0f172a"/>
+        <rect x="44" y="44" width="424" height="424" rx="68" fill="#0369a1"/>
+        <path d="M96 318c32-24 64-24 96 0s64 24 96 0 64-24 96 0 32 10 32 10v68H96z" fill="#38bdf8" opacity="0.9"/>
+        <path d="M96 254c32-24 64-24 96 0s64 24 96 0 64-24 96 0" fill="none" stroke="#e0f2fe" stroke-width="24" stroke-linecap="round"/>
+        <text x="256" y="176" text-anchor="middle" fill="#ffffff" font-family="Inter,Arial,sans-serif" font-size="96" font-weight="800">DL</text>
+      </svg>`;
+      const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+      // Collega icona Apple Touch
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon';
+      appleLink.href = iconDataUrl;
+      document.head.appendChild(appleLink);
+
+      const isSecureContext = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!isSecureContext) {
+        return;
+      }
+
+      // Manifest dinamico
+      const manifest = {
+        name: 'DL Cantiere — Nuova Piscina Cesena',
+        short_name: 'DL Cesena',
+        description: 'Direzione Lavori Cesena Sport City: checklist, timer, annotazioni foto/schizzi, report e verbale.',
+        start_url: location.href,
+        scope: './',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        orientation: 'any',
+        icons: [
+          { src: iconDataUrl, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = manifestUrl;
+      document.head.appendChild(manifestLink);
+
+      // Service Worker minimale per cache shell e supporto offline
+      if ('serviceWorker' in navigator) {
+        const swCode = `
+          const CACHE_NAME = 'dl-cesena-pwa-v1';
+          self.addEventListener('install', (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) => Promise.all(
+                keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+              ))
+            );
+            self.clients.claim();
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request)
+                .then((res) => {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                  return res;
+                })
+                .catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('btnInstallPwa');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (!isStandalone && installBtn) {
+        // Mostra comunque il pulsante su dispositivi mobili/touch come guida se il prompt non è ancora scattato
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        if (isIos) {
+          installBtn.classList.remove('hidden');
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+              installBtn.classList.add('hidden');
+              showToast('App installata sulla schermata Home.', 'success');
+            }
+          } else {
+            showToast('Per installare: apri il menu del browser e scegli "Installa app" o "Aggiungi a schermata Home".', 'info');
+          }
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('DL Cesena installata correttamente.', 'success');
+      });
+    }
+  </script>
+</body>
+</html>
